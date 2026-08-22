@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}SmartFace Attendance{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+{% if session.get('user_id') %}
+<div class="shell">
+  <div class="sidebar">
+    <div class="brand"><span class="brand-dot"></span> SmartFace</div>
+    <a class="nav-link {% if request.endpoint=='dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">Dashboard</a>
+    <a class="nav-link {% if request.endpoint=='students' %}active{% endif %}" href="{{ url_for('students') }}">Students</a>
+    <a class="nav-link {% if request.endpoint=='classes' %}active{% endif %}" href="{{ url_for('classes') }}">Classes</a>
+    <a class="nav-link {% if request.endpoint in ['attendance_setup','live_attendance'] %}active{% endif %}" href="{{ url_for('attendance_setup') }}">Take Attendance</a>
+    <a class="nav-link {% if request.endpoint=='history' %}active{% endif %}" href="{{ url_for('history') }}">History</a>
+    <a class="nav-link {% if request.endpoint=='reports_page' %}active{% endif %}" href="{{ url_for('reports_page') }}">Reports</a>
+    <div class="sidebar-footer">
+      Signed in as<br><strong style="color:var(--text)">{{ session.get('name') }}</strong><br>
+      <a href="{{ url_for('logout') }}">Log out</a>
+    </div>
+  </div>
+  <div class="main">
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}{% for m in messages %}<div class="flash">{{ m }}</div>{% endfor %}{% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </div>
+</div>
+{% else %}
+  {% block auth_content %}{% endblock %}
+{% endif %}
+</body>
+</html>

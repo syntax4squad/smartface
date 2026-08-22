@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Session summary — {{ cls.class_name }}{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div><div class="eyebrow">{{ cls.subject }} · {{ sess.date }}</div><h1>Session summary</h1></div>
+  <a class="btn" href="{{ url_for('attendance_setup') }}">Start another session</a>
+</div>
+
+<div class="session-stats">
+  <div class="pill"><div class="n mono" style="color:var(--present)">{{ summary.PRESENT }}</div><div class="l">Present</div></div>
+  <div class="pill"><div class="n mono" style="color:var(--late)">{{ summary.LATE }}</div><div class="l">Late</div></div>
+  <div class="pill"><div class="n mono" style="color:var(--absent)">{{ summary.ABSENT }}</div><div class="l">Absent</div></div>
+  <div class="pill"><div class="n mono">{{ summary.total_marked }}</div><div class="l">Total</div></div>
+</div>
+
+<div class="card">
+  <h3>Attendance record</h3>
+  <table>
+    <tr><th>Student</th><th>Roll</th><th>Status</th><th>Time</th><th>Confidence</th></tr>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.name }}</td><td>{{ r.roll_number }}</td>
+      <td><span class="badge {{ r.status }}">{{ r.status }}</span></td>
+      <td class="mono">{{ r.time }}</td>
+      <td class="mono">{{ '%.1f'|format(r.confidence) + '%' if r.confidence else '—' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

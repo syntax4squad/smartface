@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — SmartFace{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <div class="eyebrow">{{ today }}</div>
+    <h1>Dashboard</h1>
+  </div>
+  <a class="btn" href="{{ url_for('attendance_setup') }}">Start attendance</a>
+</div>
+
+<div class="grid grid-4" style="margin-bottom:24px;">
+  <div class="card stat-card primary"><div class="stat-label">Total Students</div><div class="stat-value">{{ total_students }}</div></div>
+  <div class="card stat-card present"><div class="stat-label">Present Today</div><div class="stat-value">{{ stats.PRESENT }}</div></div>
+  <div class="card stat-card late"><div class="stat-label">Late Today</div><div class="stat-value">{{ stats.LATE }}</div></div>
+  <div class="card stat-card absent"><div class="stat-label">Absent Today</div><div class="stat-value">{{ stats.ABSENT }}</div></div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3>Attendance rate today</h3>
+    <div style="font-family:var(--font-mono); font-size:40px; font-weight:700; color:var(--primary);">{{ rate }}%</div>
+    <p>Based on {{ stats.PRESENT + stats.LATE + stats.ABSENT }} records marked today.</p>
+  </div>
+  <div class="card">
+    <h3>Classes</h3>
+    {% if classes %}
+      <table>
+        <tr><th>Class</th><th>Subject</th><th>Starts</th></tr>
+        {% for c in classes %}
+        <tr><td>{{ c.class_name }} {{ c.section }}</td><td>{{ c.subject }}</td><td class="mono">{{ c.start_time }}</td></tr>
+        {% endfor %}
+      </table>
+    {% else %}
+      <p>No classes yet. <a href="{{ url_for('classes') }}">Create one</a> to start taking attendance.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card" style="margin-top:20px;">
+  <h3>Recent activity</h3>
+  {% if recent %}
+  <table>
+    <tr><th>Student</th><th>Class</th><th>Subject</th><th>Status</th><th>Time</th></tr>
+    {% for r in recent %}
+    <tr>
+      <td>{{ r.name }}</td><td>{{ r.class_name }}</td><td>{{ r.subject }}</td>
+      <td><span class="badge {{ r.status }}">{{ r.status }}</span></td>
+      <td class="mono">{{ r.time }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <div class="empty-state">No attendance recorded yet. Start a session to see live activity here.</div>
+  {% endif %}
+</div>
+{% endblock %}

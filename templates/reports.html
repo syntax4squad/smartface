@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Reports — SmartFace{% endblock %}
+{% block content %}
+<div class="topbar"><h1>Reports</h1></div>
+
+<div class="card" style="max-width:520px;">
+  <h3>Export attendance</h3>
+  <form id="exportForm">
+    <label>Class (optional)</label>
+    <select name="class_id">
+      <option value="">All classes</option>
+      {% for c in classes %}<option value="{{ c.id }}">{{ c.class_name }} — {{ c.subject }}</option>{% endfor %}
+    </select>
+    <label>Start date</label>
+    <input type="date" name="start_date">
+    <label>End date</label>
+    <input type="date" name="end_date">
+    <div style="display:flex; gap:12px; margin-top:20px;">
+      <button class="btn" type="button" onclick="doExport('csv')">Export CSV</button>
+      <button class="btn secondary" type="button" onclick="doExport('pdf')">Export PDF</button>
+    </div>
+  </form>
+</div>
+
+<script>
+function doExport(fmt) {
+  const form = document.getElementById('exportForm');
+  const params = new URLSearchParams(new FormData(form));
+  window.location.href = '/reports/export/' + fmt + '?' + params.toString();
+}
+</script>
+{% endblock %}

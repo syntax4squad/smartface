@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Live attendance — {{ cls.class_name }}{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <div class="eyebrow">{{ cls.subject }} · {{ sess.date }}</div>
+    <h1>{{ cls.class_name }} {{ cls.section }}</h1>
+  </div>
+  <button class="btn danger" id="endBtn">End session</button>
+</div>
+
+<div class="session-stats">
+  <div class="pill"><div class="n mono" id="presentN" style="color:var(--present)">0</div><div class="l">Present</div></div>
+  <div class="pill"><div class="n mono" id="lateN" style="color:var(--late)">0</div><div class="l">Late</div></div>
+  <div class="pill"><div class="n mono" id="absentN" style="color:var(--absent)">0</div><div class="l">Absent</div></div>
+  <div class="pill"><div class="n mono" id="totalN">0 / {{ roster_count }}</div><div class="l">Marked / Roster</div></div>
+</div>
+
+<div class="live-layout">
+  <div>
+    <div class="camera-panel">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="canvas" style="display:none;"></canvas>
+      <div class="scanline"></div>
+      <div class="camera-hud"><span><span class="rec-dot"></span>LIVE</span><span id="clock" class="mono"></span></div>
+    </div>
+    <div id="lastResult" style="margin-top:14px; font-family:var(--font-mono); font-size:14px; color:var(--text-dim);">Point the camera at students to begin recognition.</div>
+  </div>
+
+  <div class="card">
+    <h3>Roll call</h3>
+    <div class="ticker" id="ticker"></div>
+  </div>
+</div>
+
+<script>
+const SESSION_ID = {{ sess.id }};
+const CLASS_ID = {{ cls.id }};
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const ticker = document.getElementById('ticker');
+const lastResult = document.getElementById('lastResult');
+const clockEl = document.getElementById('clock');
+
+navigator.mediaDevices.getUserMedia({ video: { width: 480, height: 360 } })
+  .then(stream => { video.srcObject = stream; })
+  .catch(err => { lastResult.textContent = "Could not access webcam: " + err.message; });
+
+setInterval(() => { clockEl.textContent = new Date().toLocaleTimeString(); }, 1000);
+
+function grabFrame() {
+  canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+  return canvas.toDataURL('image/jpeg', 0.85);
+}
+
+const seenNames = new Set();
+
+async function recognizeLoop() {
+  if (!video.videoWidth) { setTimeout(recognizeLoop, 500); return; }
+  const image = grabFrame();
+  try {
+    const res = await fetch('/api/recognize_frame', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ session_id: SESSION_ID, class_id: CLASS_ID, image })
+    });
+    const data = await res.json();
+    if (data.status === 'error') {
+      lastResult.textContent = data.message || 'Recognition error.';
+    } else if (data.status === 'no_face') {
+      lastResult.textContent = 'Scanning for faces...';
+    } else if (data.status === 'unknown') {
+      lastResult.textContent = 'Face detected but not recognized (confidence ' + data.confidence + '%). Not marked.';
+    } else if (data.status === 'recognized') {
+      if (data.already_marked) {
+        lastResult.textContent = data.name + ' already marked this session.';
+      } else {
+        lastResult.textContent = 'Marked ' + data.name + ' as ' + data.attendance_status + ' (' + data.confidence + '% confidence).';
+        addTickerRow(data);
+        refreshStats();
+      }
+    }
+  } catch (e) {
+    lastResult.textContent = 'Recognition error: ' + e.message;
+  }
+  setTimeout(recognizeLoop, 1200);
+}
+
+function addTickerRow(data) {
+  const row = document.createElement('div');
+  row.className = 'ticker-row';
+  const badgeClass = data.attendance_status;
+  row.innerHTML = `<div><div class="name">&#10003; ${data.name}</div><div class="meta">Roll ${data.roll_number || '-'}</div></div>
+    <div style="text-align:right"><span class="badge ${badgeClass}">${badgeClass}</span><div class="meta">${data.time}</div></div>`;
+  ticker.appendChild(row);
+}
+
+async function refreshStats() {
+  const res = await fetch('/api/session_status/' + SESSION_ID);
+  const data = await res.json();
+  document.getElementById('presentN').textContent = data.summary.PRESENT;
+  document.getElementById('lateN').textContent = data.summary.LATE;
+  document.getElementById('absentN').textContent = data.summary.ABSENT;
+  document.getElementById('totalN').textContent = data.summary.total_marked + ' / {{ roster_count }}';
+}
+
+document.getElementById('endBtn').addEventListener('click', async () => {
+  if (!confirm('End this session? Every registered student not yet recognized will be marked ABSENT.')) return;
+  await fetch('/api/end_session/' + SESSION_ID, { method: 'POST' });
+  window.location.href = '/attendance/summary/' + SESSION_ID;
+});
+
+refreshStats();
+recognizeLoop();
+</script>
+{% endblock %}

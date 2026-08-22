@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Log in — SmartFace{% endblock %}
+{% block auth_content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="brand"><span class="brand-dot"></span> SmartFace</div>
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}{% for m in messages %}<div class="flash">{{ m }}</div>{% endfor %}{% endif %}
+    {% endwith %}
+    <form method="POST">
+      <label>Username</label>
+      <input type="text" name="username" required autofocus>
+      <label>Password</label>
+      <input type="password" name="password" required>
+      <button class="btn" style="width:100%; margin-top:20px;" type="submit">Log in</button>
+    </form>
+    <p style="margin-top:16px; font-size:12px;">Default: <span class="mono">admin</span> / <span class="mono">admin123</span></p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Take attendance — SmartFace{% endblock %}
+{% block content %}
+<div class="topbar"><h1>Start attendance session</h1></div>
+
+{% if classes %}
+<div class="card" style="max-width:480px;">
+  <h3>Select class & subject</h3>
+  <form method="POST" action="{{ url_for('api_start_session') }}">
+    <label>Class</label>
+    <select name="class_id" required>
+      {% for c in classes %}
+      <option value="{{ c.id }}">{{ c.class_name }} {{ c.section }} — {{ c.subject }} ({{ c.start_time }})</option>
+      {% endfor %}
+    </select>
+    <button class="btn" style="width:100%; margin-top:20px;" type="submit">Start attendance</button>
+  </form>
+</div>
+{% else %}
+<div class="card empty-state">
+  No classes yet. <a href="{{ url_for('classes') }}">Create a class</a> first.
+</div>
+{% endif %}
+{% endblock %}

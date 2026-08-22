@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}History — SmartFace{% endblock %}
+{% block content %}
+<div class="topbar"><h1>Attendance history</h1></div>
+
+<form class="filter-bar card">
+  <div>
+    <label>Student</label>
+    <select name="student_id">
+      <option value="">All students</option>
+      {% for s in students %}<option value="{{ s.id }}" {% if filters.student_id == s.id|string %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div>
+    <label>Class</label>
+    <select name="class_id">
+      <option value="">All classes</option>
+      {% for c in classes %}<option value="{{ c.id }}" {% if filters.class_id == c.id|string %}selected{% endif %}>{{ c.class_name }} — {{ c.subject }}</option>{% endfor %}
+    </select>
+  </div>
+  <div><label>Start date</label><input type="date" name="start_date" value="{{ filters.start_date or '' }}"></div>
+  <div><label>End date</label><input type="date" name="end_date" value="{{ filters.end_date or '' }}"></div>
+  <div><button class="btn" type="submit">Filter</button></div>
+</form>
+
+<div class="card" style="margin-top:16px;">
+  <div class="grid grid-4" style="margin-bottom:20px;">
+    <div class="stat-card"><div class="stat-label">Records</div><div class="stat-value mono">{{ total }}</div></div>
+    <div class="stat-card present"><div class="stat-label">Present/Late</div><div class="stat-value mono">{{ present }}</div></div>
+    <div class="stat-card primary"><div class="stat-label">Attendance %</div><div class="stat-value mono">{{ pct }}%</div></div>
+  </div>
+
+  {% if rows %}
+  <table>
+    <tr><th>Date</th><th>Student</th><th>Roll</th><th>Class</th><th>Subject</th><th>Status</th><th>Time</th></tr>
+    {% for r in rows %}
+    <tr>
+      <td class="mono">{{ r.date }}</td><td>{{ r.name }}</td><td>{{ r.roll_number }}</td>
+      <td>{{ r.class_name }}</td><td>{{ r.subject }}</td>
+      <td><span class="badge {{ r.status }}">{{ r.status }}</span></td>
+      <td class="mono">{{ r.time }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <div class="empty-state">No records match these filters yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

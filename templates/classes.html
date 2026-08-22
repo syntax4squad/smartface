@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Classes — SmartFace{% endblock %}
+{% block content %}
+<div class="topbar"><h1>Classes & subjects</h1></div>
+
+<div class="grid" style="grid-template-columns: 340px 1fr; gap:20px; align-items:start;">
+  <div class="card">
+    <h3>Create a class</h3>
+    <form method="POST">
+      <label>Class name</label>
+      <input name="class_name" placeholder="CSE-A" required>
+      <label>Section</label>
+      <input name="section" placeholder="A">
+      <label>Subject</label>
+      <input name="subject" placeholder="Programming" required>
+      <label>Class start time</label>
+      <input name="start_time" type="time" value="09:00" required>
+      <label>Late after (minutes)</label>
+      <input name="late_after_minutes" type="number" value="10" min="0" required>
+      <button class="btn" style="width:100%; margin-top:20px;" type="submit">Create class</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>All classes</h3>
+    {% if classes %}
+    <table>
+      <tr><th>Class</th><th>Subject</th><th>Start</th><th>Late after</th></tr>
+      {% for c in classes %}
+      <tr><td>{{ c.class_name }} {{ c.section }}</td><td>{{ c.subject }}</td><td class="mono">{{ c.start_time }}</td><td>{{ c.late_after_minutes }} min</td></tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <div class="empty-state">No classes yet. Create one to start taking attendance.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

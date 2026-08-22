@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Capture face — {{ student.name }}{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div><div class="eyebrow">Registration</div><h1>Capture face — {{ student.name }}</h1></div>
+  <a class="btn secondary" href="{{ url_for('students') }}">Back to students</a>
+</div>
+
+<div class="live-layout">
+  <div>
+    <div class="camera-panel">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="canvas" style="display:none;"></canvas>
+      <div class="face-guide" id="faceGuide"></div>
+      <div class="face-guide-label" id="faceGuideLabel">Position your face inside the oval</div>
+      <div class="camera-hud"><span><span class="rec-dot"></span>CAPTURING</span><span id="hudCount">0 / {{ needed }}</span></div>
+    </div>
+    <p style="margin-top:12px;">Center your face inside the oval, level with the crosshair, then slowly turn your head slightly left, right, up and down while frames are captured — this gives the model a range of angles to learn from.</p>
+    <button class="btn" id="startBtn">Start capture</button>
+    <button class="btn secondary" id="finishBtn" style="display:none;">Train model & finish</button>
+  </div>
+
+  <div class="card">
+    <h3>Status</h3>
+    <div id="statusMsg" style="color:var(--text-dim); margin-bottom:16px;">Click "Start capture" and center the student's face in the frame.</div>
+    <div style="background:var(--surface-2); border-radius:8px; height:10px; overflow:hidden; border:1px solid var(--border);">
+      <div id="progressBar" style="background:var(--present); height:100%; width:0%; transition: width 0.2s;"></div>
+    </div>
+    <p style="margin-top:20px; font-size:13px;">Samples needed: <strong class="mono">{{ needed }}</strong><br>Captured so far: <strong class="mono" id="capturedLabel">0</strong></p>
+  </div>
+</div>
+
+<script>
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const startBtn = document.getElementById('startBtn');
+const finishBtn = document.getElementById('finishBtn');
+const statusMsg = document.getElementById('statusMsg');
+const progressBar = document.getElementById('progressBar');
+const hudCount = document.getElementById('hudCount');
+const capturedLabel = document.getElementById('capturedLabel');
+const faceGuide = document.getElementById('faceGuide');
+const faceGuideLabel = document.getElementById('faceGuideLabel');
+const NEEDED = {{ needed }};
+const STUDENT_ID = "{{ student.student_id }}";
+let capturing = false;
+let captured = 0;
+
+navigator.mediaDevices.getUserMedia({ video: { width: 480, height: 360 } })
+  .then(stream => { video.srcObject = stream; })
+  .catch(err => { statusMsg.textContent = "Could not access webcam: " + err.message; });
+
+function grabFrame() {
+  canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+  return canvas.toDataURL('image/jpeg', 0.85);
+}
+
+async function captureLoop() {
+  if (!capturing || captured >= NEEDED) return;
+  if (!video.videoWidth) { setTimeout(captureLoop, 300); return; }
+  const image = grabFrame();
+  try {
+    const res = await fetch('/api/register_frame', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ student_id: STUDENT_ID, image })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      captured = data.count;
+      capturedLabel.textContent = captured;
+      hudCount.textContent = captured + ' / ' + NEEDED;
+      progressBar.style.width = Math.round(100 * captured / NEEDED) + '%';
+      statusMsg.textContent = 'Sample captured (' + captured + '/' + NEEDED + ').';
+      faceGuide.classList.add('locked');
+      faceGuideLabel.textContent = 'Face locked — hold steady';
+    } else {
+      statusMsg.textContent = data.message;
+      faceGuide.classList.remove('locked');
+      faceGuideLabel.textContent = data.message.includes('Multiple faces')
+        ? 'Only one face inside the oval'
+        : 'Position your face inside the oval';
+    }
+  } catch (e) {
+    statusMsg.textContent = 'Capture error: ' + e.message;
+  }
+  if (captured >= NEEDED) {
+    capturing = false;
+    statusMsg.textContent = 'All samples captured. Click "Train model & finish".';
+    finishBtn.style.display = 'inline-flex';
+    startBtn.style.display = 'none';
+    return;
+  }
+  setTimeout(captureLoop, 500);
+}
+
+startBtn.addEventListener('click', () => {
+  capturing = true;
+  startBtn.disabled = true;
+  statusMsg.textContent = 'Capturing...';
+  captureLoop();
+});
+
+finishBtn.addEventListener('click', async () => {
+  finishBtn.disabled = true;
+  statusMsg.textContent = 'Training recognition model...';
+  const res = await fetch('/api/finish_registration', { method: 'POST' });
+  const data = await res.json();
+  statusMsg.textContent = data.message;
+  if (data.ok) setTimeout(() => { window.location.href = "{{ url_for('students') }}"; }, 1200);
+});
+</script>
+{% endblock %}

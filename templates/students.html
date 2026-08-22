@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Students — SmartFace{% endblock %}
+{% block content %}
+<div class="topbar"><h1>Students</h1></div>
+
+<div class="grid" style="grid-template-columns: 340px 1fr; gap:20px; align-items:start;">
+  <div class="card">
+    <h3>Register a student</h3>
+    <form method="POST">
+      <label>Student ID</label>
+      <input name="student_id" placeholder="2026001" required>
+      <label>Full name</label>
+      <input name="name" required>
+      <label>Roll number</label>
+      <input name="roll_number">
+      <label>Class</label>
+      <input name="class" placeholder="CSE-A" required>
+      <label>Section</label>
+      <input name="section" placeholder="A">
+      <label>Email</label>
+      <input name="email" type="email">
+      <button class="btn" style="width:100%; margin-top:20px;" type="submit">Add student</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Roster</h3>
+    {% if students %}
+    <table>
+      <tr><th>ID</th><th>Name</th><th>Class</th><th>Face data</th><th></th></tr>
+      {% for s in students %}
+      <tr>
+        <td class="mono">{{ s.student_id }}</td>
+        <td>{{ s.name }}</td>
+        <td>{{ s.class }} {{ s.section }}</td>
+        <td>{% if s.face_trained %}<span class="badge PRESENT">TRAINED</span>{% else %}<span class="badge ABSENT">NOT CAPTURED</span>{% endif %}</td>
+        <td style="white-space:nowrap;">
+          <a class="btn secondary" href="{{ url_for('register_face', db_id=s.id) }}">{{ 'Recapture' if s.face_trained else 'Capture face' }}</a>
+          <form method="POST" action="{{ url_for('delete_student', db_id=s.id) }}" style="display:inline;" onsubmit="return confirm('Remove this student and their biometric data?');">
+            <button class="btn danger" type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <div class="empty-state">No students registered yet. Add one on the left.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
